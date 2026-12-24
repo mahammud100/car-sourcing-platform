@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { seededListings } from "@/lib/catalog";
+import { demoLoginHints } from "@/lib/demo-users";
 
 export default function HomePage() {
+  const owner = demoLoginHints().find((hint) => hint.role === "owner");
+  const ownerHint = owner ? `${owner.email} / ${owner.password}` : "Demo login";
   return (
     <div className="min-h-screen bg-[#07080a] text-[#eef1f6]">
       <div className="border-b border-[#2a2f3a] px-6 py-2 text-center text-xs text-[#b7e0c4]">
@@ -32,7 +35,7 @@ export default function HomePage() {
               Sign in with demo login
             </Link>
             <Link href="/login" className="rounded-xl border border-[#2a2f3a] px-5 py-3 text-sm">
-              mahad@demo.vantage / demo
+              {ownerHint}
             </Link>
           </div>
         </section>

@@ -1,6 +1,8 @@
+import "server-only";
+
 import type { DemoUser } from "./types";
 
-export const demoUsers: (DemoUser & { password: string })[] = [
+const demoUsers: (DemoUser & { password: string })[] = [
   {
     id: "user-mahad",
     email: "mahad@demo.vantage",
@@ -31,4 +33,12 @@ export function authenticate(email: string, password: string): DemoUser | null {
     role: user.role,
     plan: user.plan,
   };
+}
+
+export function demoLoginHints() {
+  return demoUsers.map((user) => ({
+    email: user.email,
+    password: user.password,
+    role: user.role,
+  }));
 }

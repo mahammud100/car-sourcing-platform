@@ -8,7 +8,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { authenticate } from "./demo-users";
 import { seedWorkspace } from "./workspace-seed";
 import type { DemoUser, WorkspaceState } from "./types";
 
@@ -22,7 +21,7 @@ interface Snapshot {
 }
 
 interface StoreValue extends Snapshot {
-  login: (email: string, password: string) => string | null;
+  login: (email: string, password: string) => Promise<string | null>;
   logout: () => void;
   update: (mutator: (current: WorkspaceState) => WorkspaceState) => void;
   reset: () => void;
@@ -82,14 +81,26 @@ if (typeof window !== "undefined") {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const login = useCallback((email: string, password: string) => {
-    const next = authenticate(email, password);
-    if (!next) return "Those demo credentials were not recognised.";
-    const stored = localStorage.getItem(workspaceKey(next.id));
-    const nextWorkspace = stored ? (JSON.parse(stored) as WorkspaceState) : seedWorkspace(next.id);
-    persist(next, nextWorkspace);
-    setSnapshot({ ready: true, user: next, workspace: nextWorkspace });
-    return null;
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = (await response.json()) as { user?: DemoUser; error?: string };
+      if (!response.ok || !payload.user) {
+        return payload.error ?? "Those demo credentials were not recognised.";
+      }
+      const next = payload.user;
+      const stored = localStorage.getItem(workspaceKey(next.id));
+      const nextWorkspace = stored ? (JSON.parse(stored) as WorkspaceState) : seedWorkspace(next.id);
+      persist(next, nextWorkspace);
+      setSnapshot({ ready: true, user: next, workspace: nextWorkspace });
+      return null;
+    } catch {
+      return "Those demo credentials were not recognised.";
+    }
   }, []);
 
   const logout = useCallback(() => {
