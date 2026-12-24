@@ -6,12 +6,13 @@ Never store marketplace passwords. Never bypass authentication, CAPTCHAs, paywal
 
 | Source | What is required |
 | --- | --- |
-| AutoTrader | Partner / Connect API commercial agreement and API key |
-| eBay Motors | Developer application, OAuth consent, production keys |
-| DVSA MOT History | Approved MOT History API credentials |
+| AutoTrader | AutoTrader Connect agreement, `AUTOTRADER_API_KEY`, and `AUTOTRADER_API_SECRET` |
+| eBay Motors | Developer application, `EBAY_MOTORS_CLIENT_ID`, `EBAY_MOTORS_CLIENT_SECRET`, and production Browse API access |
+| DVLA Vehicle Enquiry | `DVLA_VES_API_KEY` from the DVLA developer portal |
+| DVSA MOT History | Approved MOT History API credentials, including `DVSA_MOT_TOKEN_URL` |
 | MotorCheck / HPI | Licensed history contract and API key |
 
-Set the matching variables in `.env.example`. Until they exist, the UI shows sample MOT extracts and marks finance/stolen checks unavailable.
+Set the matching variables in `.env.example`. Until they exist, search continues to show labelled sample listings, live genuine counts stay at zero, and history checks mark official fields unavailable rather than inventing a report.
 
 ## Commercial agreement required
 

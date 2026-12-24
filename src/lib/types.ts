@@ -136,6 +136,10 @@ export interface Listing {
   repair: RepairEstimate;
   duplicateGroup: string | null;
   listedAt: string;
+  listingStatus?: "active" | "newly-listed" | "price-changed" | "sold" | "removed" | "expired" | "unavailable" | "pending-verification";
+  lastVerifiedAt?: string;
+  doors?: number | null;
+  historyStatus?: "not-checked" | "sample" | "verified" | "unavailable";
 }
 
 export interface Comparable {
