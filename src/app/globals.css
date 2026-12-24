@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #07080a;
+  --bg-elev: #101218;
+  --bg-panel: #161922;
+  --line: #2a2f3a;
+  --text: #eef1f6;
+  --muted: #9aa3b2;
+  --green: #3dd68c;
+  --green-dim: #1d4a36;
+  --amber: #e0b15a;
+  --red: #ef6b6b;
+  --blue: #7aa2ff;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+a { color: inherit; text-decoration: none; }
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+.panel {
+  background: linear-gradient(180deg, #171b24 0%, #12151c 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.profit { color: var(--green); }
+.risk { color: var(--amber); }
+.loss { color: var(--red); }
+
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #3d4a3a;
+  background: #142018;
+  color: #b7e0c4;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
