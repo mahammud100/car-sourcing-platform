@@ -11,6 +11,7 @@ import { listingRisk } from "@/lib/search";
 import { summariseValuation } from "@/lib/valuation";
 import { workspaceListing } from "@/lib/listings";
 import { useStore } from "@/lib/store";
+import { safeHttpUrl } from "@/lib/safe-url";
 
 export default function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -102,9 +103,13 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
             <h2 className="font-medium">Damage and description</h2>
             <p className="mt-2 text-sm text-[#9aa3b2]">{listing.damageSummary}</p>
             <p className="mt-2 text-sm">{listing.description}</p>
-            <a className="mt-3 inline-block text-sm text-[#3dd68c]" href={listing.originalUrl} target="_blank" rel="noreferrer">
-              Original listing link (demo placeholder)
-            </a>
+            {safeHttpUrl(listing.originalUrl) ? (
+              <a className="mt-3 inline-block text-sm text-[#3dd68c]" href={safeHttpUrl(listing.originalUrl)!} target="_blank" rel="noreferrer">
+                Original listing link (demo placeholder)
+              </a>
+            ) : (
+              <p className="mt-3 text-sm text-[#9aa3b2]">Original listing link unavailable</p>
+            )}
           </div>
           <div className="panel p-4">
             <h2 className="font-medium">Intelligence report</h2>

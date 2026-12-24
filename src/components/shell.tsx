@@ -95,7 +95,7 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
             <div className="text-sm text-[#eef1f6]">{user.name}</div>
             <div>{user.email}</div>
             <div className="mt-1 uppercase tracking-wide">{workspace.plan} · {user.role}</div>
-            <button className="mt-3 flex items-center gap-2 text-[#c5ccd8]" onClick={() => { logout(); router.push("/"); }}>
+            <button className="mt-3 flex items-center gap-2 text-[#c5ccd8]" onClick={() => { void logout().then(() => router.push("/")); }}>
               <LogOut size={14} /> Sign out
             </button>
           </div>

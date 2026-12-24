@@ -1,4 +1,5 @@
 import { authenticate } from "@/lib/demo-users";
+import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 export async function POST(request: Request) {
   let email = "";
@@ -15,5 +16,14 @@ export async function POST(request: Request) {
   if (!user) {
     return Response.json({ error: "Those demo credentials were not recognised." }, { status: 401 });
   }
-  return Response.json({ user });
+
+  const cookie = sessionCookieOptions(request);
+  const response = Response.json({ user });
+  response.headers.append(
+    "Set-Cookie",
+    `${SESSION_COOKIE}=${createSessionToken(user.id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${cookie.maxAge}${
+      cookie.secure ? "; Secure" : ""
+    }`,
+  );
+  return response;
 }
