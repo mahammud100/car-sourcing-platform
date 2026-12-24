@@ -1,14 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Empty, Field, Input, PageHeader, Select } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
 import { marketplaces } from "@/lib/marketplaces";
 import { locations } from "@/lib/geo";
-import { emptyFilters, exportCsv, searchListings } from "@/lib/search";
-import { workspaceListings } from "@/lib/listings";
+import { emptyFilters, exportCsv } from "@/lib/search";
 import { useStore } from "@/lib/store";
-import type { SearchFilters } from "@/lib/types";
+import type { Listing, SearchFilters } from "@/lib/types";
 
 const makes = ["", "BMW", "Mercedes-Benz", "Audi", "Land Rover", "Volkswagen", "Ford", "Toyota", "Tesla", "Porsche"];
 
@@ -16,16 +15,42 @@ export default function SearchPage() {
   const { workspace, update } = useStore();
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters());
   const [loading, setLoading] = useState(false);
-  const listings = workspaceListings(workspace);
-  const results = useMemo(() => searchListings(listings, filters), [listings, filters]);
-  const makesModels = [...new Set(listings.filter((item) => !filters.make || item.make === filters.make).map((item) => item.model))];
+  const [results, setResults] = useState<Listing[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const makesModels = [...new Set(results.filter((item) => !filters.make || item.make === filters.make).map((item) => item.model))];
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filters.query) params.set("query", filters.query);
+    if (filters.sources.length) params.set("sources", filters.sources.join(","));
+    if (filters.make) params.set("make", filters.make);
+    if (filters.model) params.set("model", filters.model);
+    if (filters.yearMin) params.set("yearMin", String(filters.yearMin));
+    if (filters.yearMax) params.set("yearMax", String(filters.yearMax));
+    if (filters.mileageMax) params.set("mileageMax", String(filters.mileageMax));
+    if (filters.priceMin) params.set("priceMin", String(filters.priceMin));
+    if (filters.priceMax) params.set("priceMax", String(filters.priceMax));
+    if (filters.fuel) params.set("fuel", filters.fuel);
+    if (filters.transmission) params.set("transmission", filters.transmission);
+    params.set("sort", filters.sort);
+    params.set("page", String(page));
+    params.set("pageSize", "24");
+    setLoading(true);
+    void fetch(`/api/listings?${params.toString()}`)
+      .then((response) => response.json())
+      .then((payload: { results?: Listing[]; total?: number }) => {
+        setResults(payload.results ?? []);
+        setTotal(payload.total ?? 0);
+      })
+      .finally(() => setLoading(false));
+  }, [filters, page]);
 
   if (!workspace) return null;
 
   function patch(partial: Partial<SearchFilters>) {
-    setLoading(true);
+    setPage(1);
     setFilters((current) => ({ ...current, ...partial }));
-    window.setTimeout(() => setLoading(false), 180);
   }
 
   function download() {
@@ -43,7 +68,7 @@ export default function SearchPage() {
       <PageHeader
         kicker="Unified search"
         title="Auction and classified market"
-        body="Every result is a simulated listing or a user-imported URL. Deduplication uses registration and duplicate groups."
+        body="Search uses stored inventory. Live authorised listings appear only after an official marketplace API is connected. Sample listings stay labelled."
         actions={
           <>
             <Button variant="line" onClick={download}>Export CSV</Button>
@@ -179,11 +204,11 @@ export default function SearchPage() {
         </aside>
         <section>
           <div className="mb-4 text-sm text-[#9aa3b2]">
-            {loading ? "Refreshing sample results…" : `${results.length} vehicles`}
+            {loading ? "Loading inventory…" : `${total} vehicles · page ${page}`}
             {workspace.compareIds.length ? ` · ${workspace.compareIds.length} in compare` : ""}
           </div>
           {results.length === 0 ? (
-            <Empty title="No vehicles match" body="Widen the filters or include more sources. This search only covers demo listings." action={<Button onClick={() => setFilters(emptyFilters())}>Reset filters</Button>} />
+            <Empty title="No vehicles match" body="Widen the filters or connect an official marketplace API for live listings." action={<Button onClick={() => setFilters(emptyFilters())}>Reset filters</Button>} />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {results.map((listing) => (
@@ -212,6 +237,12 @@ export default function SearchPage() {
               ))}
             </div>
           )}
+          {total > 24 ? (
+            <div className="mt-4 flex gap-2">
+              <Button variant="line" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+              <Button variant="line" disabled={page * 24 >= total} onClick={() => setPage((current) => current + 1)}>Next</Button>
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

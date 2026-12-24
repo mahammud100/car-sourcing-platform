@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { gbp, hoursLabel, miles, pct } from "@/lib/format";
@@ -12,13 +12,24 @@ import { summariseValuation } from "@/lib/valuation";
 import { workspaceListing } from "@/lib/listings";
 import { useStore } from "@/lib/store";
 import { safeHttpUrl } from "@/lib/safe-url";
+import type { Listing } from "@/lib/types";
 
 export default function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { workspace, update } = useStore();
-  const listing = workspaceListing(workspace, id);
+  const localListing = workspaceListing(workspace, id);
+  const [remoteListing, setRemoteListing] = useState<Listing | null>(null);
+  const listing = localListing ?? remoteListing ?? undefined;
   const [scenario, setScenario] = useState<"cautious" | "expected" | "strong">("expected");
   const [uploadNote, setUploadNote] = useState("");
+
+  useEffect(() => {
+    if (localListing) return;
+    void fetch(`/api/listings/${id}`)
+      .then((response) => response.json())
+      .then((payload: { listing?: Listing }) => setRemoteListing(payload.listing ?? null))
+      .catch(() => setRemoteListing(null));
+  }, [id, localListing]);
 
   const valuation = listing ? summariseValuation(listing) : null;
   const fees = listing ? marketplaceById(listing.sourceId)?.feeSchedule ?? null : null;
@@ -59,6 +70,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
               {saved ? "Remove from watchlist" : "Save to watchlist"}
             </Button>
             <Link href="/desk/calculator"><Button variant="line">Open calculator</Button></Link>
+            <Link href={`/desk/vehicles/${listing.id}/history`}><Button>Car history check</Button></Link>
           </>
         }
       />
