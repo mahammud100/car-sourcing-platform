@@ -4,15 +4,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { authenticate } from "./demo-users";
 import { seedWorkspace } from "./workspace-seed";
 import type { DemoUser, WorkspaceState } from "./types";
 
-const SESSION_KEY = "vantage.session";
 const workspaceKey = (userId: string) => `vantage.workspace.${userId}`;
 
 interface Snapshot {
@@ -22,8 +21,8 @@ interface Snapshot {
 }
 
 interface StoreValue extends Snapshot {
-  login: (email: string, password: string) => string | null;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<string | null>;
+  logout: () => Promise<void>;
   update: (mutator: (current: WorkspaceState) => WorkspaceState) => void;
   reset: () => void;
 }
@@ -52,22 +51,13 @@ function getServerSnapshot(): Snapshot {
   return SERVER_SNAPSHOT;
 }
 
-function readClientSnapshot(): Snapshot {
-  const raw = localStorage.getItem(SESSION_KEY);
-  if (!raw) return { ready: true, user: null, workspace: null };
-  const user = JSON.parse(raw) as DemoUser;
+function workspaceFor(user: DemoUser): WorkspaceState {
   const stored = localStorage.getItem(workspaceKey(user.id));
-  const workspace = stored ? (JSON.parse(stored) as WorkspaceState) : seedWorkspace(user.id);
-  return { ready: true, user, workspace };
+  return stored ? (JSON.parse(stored) as WorkspaceState) : seedWorkspace(user.id);
 }
 
-function persist(nextUser: DemoUser | null, nextWorkspace: WorkspaceState | null) {
-  if (!nextUser || !nextWorkspace) {
-    localStorage.removeItem(SESSION_KEY);
-    return;
-  }
-  localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
-  localStorage.setItem(workspaceKey(nextUser.id), JSON.stringify(nextWorkspace));
+function persistWorkspace(user: DemoUser, workspace: WorkspaceState) {
+  localStorage.setItem(workspaceKey(user.id), JSON.stringify(workspace));
 }
 
 function setSnapshot(next: Snapshot) {
@@ -75,39 +65,71 @@ function setSnapshot(next: Snapshot) {
   emit();
 }
 
-if (typeof window !== "undefined") {
-  snapshot = readClientSnapshot();
+async function hydrateFromSession() {
+  try {
+    const response = await fetch("/api/session", { credentials: "same-origin" });
+    const payload = (await response.json()) as { user?: DemoUser | null };
+    if (!response.ok || !payload.user) {
+      setSnapshot({ ready: true, user: null, workspace: null });
+      return;
+    }
+    const workspace = workspaceFor(payload.user);
+    persistWorkspace(payload.user, workspace);
+    setSnapshot({ ready: true, user: payload.user, workspace });
+  } catch {
+    setSnapshot({ ready: true, user: null, workspace: null });
+  }
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const login = useCallback((email: string, password: string) => {
-    const next = authenticate(email, password);
-    if (!next) return "Those demo credentials were not recognised.";
-    const stored = localStorage.getItem(workspaceKey(next.id));
-    const nextWorkspace = stored ? (JSON.parse(stored) as WorkspaceState) : seedWorkspace(next.id);
-    persist(next, nextWorkspace);
-    setSnapshot({ ready: true, user: next, workspace: nextWorkspace });
-    return null;
+  useEffect(() => {
+    void hydrateFromSession();
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = (await response.json()) as { user?: DemoUser; error?: string };
+      if (!response.ok || !payload.user) {
+        return payload.error ?? "Those demo credentials were not recognised.";
+      }
+      const next = payload.user;
+      const nextWorkspace = workspaceFor(next);
+      persistWorkspace(next, nextWorkspace);
+      setSnapshot({ ready: true, user: next, workspace: nextWorkspace });
+      return null;
+    } catch {
+      return "Those demo credentials were not recognised.";
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+    } catch {
+      // The desk still clears local state if the session cookie cannot be reached.
+    }
     setSnapshot({ ready: true, user: null, workspace: null });
   }, []);
 
   const update = useCallback((mutator: (current: WorkspaceState) => WorkspaceState) => {
     if (!snapshot.user || !snapshot.workspace) return;
     const next = mutator(snapshot.workspace);
-    persist(snapshot.user, next);
+    persistWorkspace(snapshot.user, next);
     setSnapshot({ ready: true, user: snapshot.user, workspace: next });
   }, []);
 
   const reset = useCallback(() => {
     if (!snapshot.user) return;
     const next = seedWorkspace(snapshot.user.id);
-    persist(snapshot.user, next);
+    persistWorkspace(snapshot.user, next);
     setSnapshot({ ready: true, user: snapshot.user, workspace: next });
   }, []);
 
