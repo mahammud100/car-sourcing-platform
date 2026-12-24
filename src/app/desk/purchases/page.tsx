@@ -5,6 +5,7 @@ import { gbp } from "@/lib/format";
 import { workspaceListing } from "@/lib/listings";
 import { useStore } from "@/lib/store";
 import type { PurchaseStage } from "@/lib/types";
+import { safeHttpUrl } from "@/lib/safe-url";
 
 const stages: PurchaseStage[] = [
   "discovery",
@@ -71,10 +72,12 @@ export default function PurchasesPage() {
                     <li key={event.at + event.note}>{event.stage}: {event.note}</li>
                   ))}
                 </ol>
-                {listing ? (
-                  <a className="mt-3 inline-block text-sm text-[#3dd68c]" href={listing.originalUrl} target="_blank" rel="noreferrer">
+                {listing && safeHttpUrl(listing.originalUrl) ? (
+                  <a className="mt-3 inline-block text-sm text-[#3dd68c]" href={safeHttpUrl(listing.originalUrl)!} target="_blank" rel="noreferrer">
                     Purchase route to original listing
                   </a>
+                ) : listing ? (
+                  <p className="mt-3 text-sm text-[#9aa3b2]">Original listing link unavailable</p>
                 ) : null}
               </article>
             );
