@@ -23,7 +23,7 @@ export function VehicleCard({
   const profit = listingProfit(listing);
   const risk = listingRisk(listing);
   return (
-    <article className="panel overflow-hidden">
+    <article className="panel">
       <Link href={`/desk/vehicles/${listing.id}`} className="block">
         <div className="relative h-44 overflow-hidden bg-[#0b0d12]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -68,7 +68,7 @@ export function VehicleCard({
           <span>{hoursLabel(listing.closesInHours)}</span>
         </div>
         <p className="text-[11px] text-[#6f7888]">{photoDisclaimer}</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {onSave ? (
             <Button variant={saved ? "line" : "primary"} onClick={onSave}>
               {saved ? "Saved" : "Save"}
@@ -80,7 +80,10 @@ export function VehicleCard({
             </Button>
           ) : null}
           <Link href={`/desk/vehicles/${listing.id}`}>
-            <Button variant="ghost">Open</Button>
+            <Button variant="ghost">View listing</Button>
+          </Link>
+          <Link href={`/desk/vehicles/${listing.id}/history`}>
+            <Button variant="line">Car history check</Button>
           </Link>
         </div>
       </div>

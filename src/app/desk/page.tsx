@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Stat, PageHeader, Badge } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
@@ -11,6 +12,13 @@ import { useStore } from "@/lib/store";
 
 export default function CommandPage() {
   const { workspace, update } = useStore();
+  const [live, setLive] = useState<{ genuineActive: number; sampleActive: number } | null>(null);
+  useEffect(() => {
+    void fetch("/api/inventory/stats")
+      .then((response) => response.json())
+      .then((payload) => setLive(payload))
+      .catch(() => setLive(null));
+  }, []);
   if (!workspace) return null;
   const listings = workspaceListings(workspace);
   const saved = workspace.watchlist
@@ -27,10 +35,11 @@ export default function CommandPage() {
       <PageHeader
         kicker="Command"
         title="Trading desk"
-        body="Sample market, DEMO connections, and stored calculations. Live auctions and paid history checks are not connected."
+        body="Genuine listing counts come from stored inventory after official API syncs. Sample listings stay labelled. Paid history checks stay unavailable until a licensed provider is connected."
       />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Seeded listings" value={listings.length} hint="Simulated or user-imported" />
+        <Stat label="Genuine active listings" value={live?.genuineActive ?? 0} hint="Official APIs only" />
+        <Stat label="Sample listings" value={live?.sampleActive ?? listings.length} hint="Labelled demo inventory" />
         <Stat label="Watchlist" value={workspace.watchlist.length} hint="Saved opportunities" />
         <Stat label="Stock invested" value={gbp(invested)} hint="Acquisition + repair spend" />
         <Stat label="Best expected profit" value={gbp(best ? listingProfit(best).grossProfit : null)} hint={best ? `${best.make} ${best.model}` : ""} />

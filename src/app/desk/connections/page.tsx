@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { marketplaces } from "@/lib/marketplaces";
 import { useStore } from "@/lib/store";
@@ -13,6 +13,13 @@ export default function ConnectionsPage() {
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [manual, setManual] = useState("2019 BMW 3 Series");
+  const [live, setLive] = useState<{ genuineActive: number; sampleActive: number; sources: { id: string; name: string; state: string; detail: string }[] } | null>(null);
+  useEffect(() => {
+    void fetch("/api/inventory/stats")
+      .then((response) => response.json())
+      .then((payload) => setLive(payload))
+      .catch(() => setLive(null));
+  }, []);
   if (!workspace) return null;
 
   function importUrl() {
@@ -98,8 +105,39 @@ export default function ConnectionsPage() {
       <PageHeader
         kicker="Marketplace connection centre"
         title="Sources and permissions"
-        body="Connect DEMO sample accounts, prepare official API/OAuth architecture, or import public listing URLs. Third-party passwords are never requested."
+        body="Live inventory uses official APIs only. Sample DEMO connections stay labelled. Third-party passwords are never requested."
       />
+      <div className="panel mb-6 space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="font-medium">Live inventory</div>
+            <p className="text-sm text-[#9aa3b2]">
+              {live ? `${live.genuineActive} genuine active listings · ${live.sampleActive} labelled sample listings` : "Checking stored inventory…"}
+            </p>
+          </div>
+          <Button
+            variant="line"
+            onClick={() =>
+              void fetch("/api/inventory/sync", { method: "POST" })
+                .then((response) => response.json())
+                .then((payload) => setLive(payload.stats ?? payload))
+            }
+          >
+            Sync live sources
+          </Button>
+        </div>
+        <div className="grid gap-2 md:grid-cols-2">
+          {(live?.sources ?? []).map((source) => (
+            <div key={source.id} className="rounded-xl border border-[#2a2f3a] p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span>{source.name}</span>
+                <span className="text-xs uppercase tracking-wide text-[#9aa3b2]">{source.state}</span>
+              </div>
+              <p className="mt-1 text-xs text-[#9aa3b2]">{source.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <div className="panel space-y-3 p-4">
           <h2 className="font-medium">User-submitted URL</h2>
