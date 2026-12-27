@@ -6,26 +6,33 @@ import { marketplaces } from "@/lib/marketplaces";
 import { useStore } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { photosFor } from "@/lib/photos";
+import { safeHttpUrl } from "@/lib/safe-url";
 
 export default function ConnectionsPage() {
   const { workspace, update } = useStore();
   const [url, setUrl] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
   const [manual, setManual] = useState("2019 BMW 3 Series");
   if (!workspace) return null;
 
   function importUrl() {
-    if (!url.trim()) return;
+    const safeUrl = safeHttpUrl(url);
+    if (!safeUrl) {
+      setUrlError("Enter a full http or https listing URL.");
+      return;
+    }
+    setUrlError(null);
     const listing: Listing = {
       ...workspaceListingsFallback(),
       id: `imp-${crypto.randomUUID()}`,
-      originalUrl: url,
+      originalUrl: safeUrl,
       originLabel: "User-submitted URL · simulated enrichment",
-      description: `Imported from ${url}. Enrichment uses demo estimates, not a live scrape.`,
+      description: `Imported from ${safeUrl}. Enrichment uses demo estimates, not a live scrape.`,
     };
     update((current) => ({
       ...current,
       importedListings: [listing, ...current.importedListings],
-      activity: [{ id: `act-${Date.now()}`, actor: "demo user", action: "import-url", detail: url, at: new Date().toISOString() }, ...current.activity],
+      activity: [{ id: `act-${Date.now()}`, actor: "demo user", action: "import-url", detail: safeUrl, at: new Date().toISOString() }, ...current.activity],
     }));
     setUrl("");
   }
@@ -38,7 +45,7 @@ export default function ConnectionsPage() {
       sourceKind: "classified",
       origin: "simulated",
       originLabel: "User-submitted URL",
-      originalUrl: url,
+      originalUrl: safeHttpUrl(url) ?? "https://example.invalid/import",
       registration: "IMP0 RT1",
       vin: null,
       make: "Imported",
@@ -97,6 +104,7 @@ export default function ConnectionsPage() {
         <div className="panel space-y-3 p-4">
           <h2 className="font-medium">User-submitted URL</h2>
           <Field label="Original listing URL"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." /></Field>
+          {urlError ? <p className="text-sm text-[#ef6b6b]">{urlError}</p> : null}
           <Button onClick={importUrl}>Import URL</Button>
         </div>
         <div className="panel space-y-3 p-4">

@@ -13,10 +13,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Demo login:
+Demo sign-in uses labelled accounts and does not store a working password in the site files:
 
-- Owner: `mahad@demo.vantage` / `demo`
-- Isolated buyer: `alex@demo.vantage` / `demo`
+- Owner: `mahad@demo.vantage`
+- Isolated buyer: `alex@demo.vantage`
 
 ## Tests
 
