@@ -1,20 +1,18 @@
-import { authenticate } from "@/lib/demo-users";
+import { startDemoSession } from "@/lib/demo-users";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 export async function POST(request: Request) {
-  let email = "";
-  let password = "";
+  let accountId = "";
   try {
-    const body = (await request.json()) as { email?: unknown; password?: unknown };
-    email = typeof body.email === "string" ? body.email : "";
-    password = typeof body.password === "string" ? body.password : "";
+    const body = (await request.json()) as { accountId?: unknown };
+    accountId = typeof body.accountId === "string" ? body.accountId : "";
   } catch {
-    return Response.json({ error: "Those demo credentials were not recognised." }, { status: 400 });
+    return Response.json({ error: "That demo account was not recognised." }, { status: 400 });
   }
 
-  const user = authenticate(email, password);
+  const user = startDemoSession(accountId);
   if (!user) {
-    return Response.json({ error: "Those demo credentials were not recognised." }, { status: 401 });
+    return Response.json({ error: "That demo account was not recognised." }, { status: 401 });
   }
 
   const cookie = sessionCookieOptions(request);

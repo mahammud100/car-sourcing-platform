@@ -21,7 +21,7 @@ interface Snapshot {
 }
 
 interface StoreValue extends Snapshot {
-  login: (email: string, password: string) => Promise<string | null>;
+  login: (accountId: string) => Promise<string | null>;
   logout: () => Promise<void>;
   update: (mutator: (current: WorkspaceState) => WorkspaceState) => void;
   reset: () => void;
@@ -88,17 +88,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void hydrateFromSession();
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (accountId: string) => {
     try {
       const response = await fetch("/api/login", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ accountId }),
       });
       const payload = (await response.json()) as { user?: DemoUser; error?: string };
       if (!response.ok || !payload.user) {
-        return payload.error ?? "Those demo credentials were not recognised.";
+        return payload.error ?? "That demo account was not recognised.";
       }
       const next = payload.user;
       const nextWorkspace = workspaceFor(next);
@@ -106,7 +106,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSnapshot({ ready: true, user: next, workspace: nextWorkspace });
       return null;
     } catch {
-      return "Those demo credentials were not recognised.";
+      return "That demo account was not recognised.";
     }
   }, []);
 

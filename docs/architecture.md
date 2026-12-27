@@ -39,7 +39,7 @@ The migration enables row-level security so one user cannot read another user's 
 
 ## Security notes
 
-- Demo passwords exist only for labelled demo users.
+- Demo sign-in uses labelled accounts. No working demo password is stored in the site files.
 - Marketplace connect never asks for a third-party password.
 - Uploads stay local in the demo; no paid vision API is called.
 - Billing stays inactive unless `STRIPE_SECRET_KEY` is set.

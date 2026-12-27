@@ -2,14 +2,13 @@ import "server-only";
 
 import type { DemoUser } from "./types";
 
-const demoUsers: (DemoUser & { password: string })[] = [
+const demoUsers: DemoUser[] = [
   {
     id: "user-mahad",
     email: "mahad@demo.vantage",
     name: "mahad mohamed",
     role: "owner",
     plan: "professional",
-    password: "demo",
   },
   {
     id: "user-alex",
@@ -17,40 +16,22 @@ const demoUsers: (DemoUser & { password: string })[] = [
     name: "Alex Reid",
     role: "buyer",
     plan: "premium",
-    password: "demo",
   },
 ];
 
 export function getDemoUser(id: string): DemoUser | null {
-  const user = demoUsers.find((item) => item.id === id);
-  if (!user) return null;
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    plan: user.plan,
-  };
+  return demoUsers.find((item) => item.id === id) ?? null;
 }
 
-export function authenticate(email: string, password: string): DemoUser | null {
-  const user = demoUsers.find(
-    (item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password,
-  );
-  if (!user) return null;
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    plan: user.plan,
-  };
+export function startDemoSession(accountId: string): DemoUser | null {
+  return getDemoUser(accountId);
 }
 
-export function demoLoginHints() {
+export function demoAccounts() {
   return demoUsers.map((user) => ({
+    id: user.id,
     email: user.email,
-    password: user.password,
+    name: user.name,
     role: user.role,
   }));
 }

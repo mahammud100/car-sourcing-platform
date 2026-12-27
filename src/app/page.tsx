@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { seededListings } from "@/lib/catalog";
-import { demoLoginHints } from "@/lib/demo-users";
+import { demoAccounts } from "@/lib/demo-users";
 
 export default function HomePage() {
-  const owner = demoLoginHints().find((hint) => hint.role === "owner");
-  const ownerHint = owner ? `${owner.email} / ${owner.password}` : "Demo login";
+  const owner = demoAccounts().find((account) => account.role === "owner");
+  const ownerHint = owner ? `Owner demo · ${owner.email}` : "Demo login";
   return (
     <div className="min-h-screen bg-[#07080a] text-[#eef1f6]">
       <div className="border-b border-[#2a2f3a] px-6 py-2 text-center text-xs text-[#b7e0c4]">
